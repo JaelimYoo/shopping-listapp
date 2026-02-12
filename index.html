@@ -174,12 +174,12 @@
   <script>
     const SUPABASE_URL = 'https://ivlljlnymyuleaoxioal.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2bGxqbG55bXl1bGVhb3hpb2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4ODY3NTIsImV4cCI6MjA4NjQ2Mjc1Mn0.5jrlnoBOkMsZmpiLnqyNtqCyscGC_bikrjpQm-C9Wso';
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let items = [];
 
     async function loadItems() {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('shopping_items')
         .select('*')
         .order('created_at', { ascending: true });
@@ -228,7 +228,7 @@
       input.value = '';
       input.focus();
 
-      const { error } = await supabase
+      const { error } = await db
         .from('shopping_items')
         .insert({ name, checked: false });
 
@@ -243,7 +243,7 @@
       const item = items.find(i => i.id === id);
       if (!item) return;
 
-      const { error } = await supabase
+      const { error } = await db
         .from('shopping_items')
         .update({ checked: !item.checked })
         .eq('id', id);
@@ -256,7 +256,7 @@
     }
 
     async function remove(id) {
-      const { error } = await supabase
+      const { error } = await db
         .from('shopping_items')
         .delete()
         .eq('id', id);
