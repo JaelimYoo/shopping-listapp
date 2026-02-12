@@ -170,11 +170,26 @@
     <div class="count" id="count"></div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    let items = JSON.parse(localStorage.getItem('shoppingList') || '[]');
+    const SUPABASE_URL = 'https://ivlljlnymyuleaoxioal.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2bGxqbG55bXl1bGVhb3hpb2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4ODY3NTIsImV4cCI6MjA4NjQ2Mjc1Mn0.5jrlnoBOkMsZmpiLnqyNtqCyscGC_bikrjpQm-C9Wso';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    function save() {
-      localStorage.setItem('shoppingList', JSON.stringify(items));
+    let items = [];
+
+    async function loadItems() {
+      const { data, error } = await supabase
+        .from('shopping_items')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Failed to load items:', error);
+        return;
+      }
+      items = data;
+      render();
     }
 
     function render() {
@@ -190,11 +205,11 @@
       const checked = items.filter(i => i.checked).length;
       count.textContent = `${checked}/${items.length} 완료`;
 
-      list.innerHTML = items.map((item, idx) => `
+      list.innerHTML = items.map(item => `
         <div class="item ${item.checked ? 'checked' : ''}">
-          <div class="checkbox" onclick="toggle(${idx})"></div>
+          <div class="checkbox" onclick="toggle(${item.id})"></div>
           <span class="item-name">${escapeHtml(item.name)}</span>
-          <button class="delete-btn" onclick="remove(${idx})">✕</button>
+          <button class="delete-btn" onclick="remove(${item.id})">✕</button>
         </div>
       `).join('');
     }
@@ -205,35 +220,59 @@
       return d.innerHTML;
     }
 
-    function addItem() {
+    async function addItem() {
       const input = document.getElementById('itemInput');
       const name = input.value.trim();
       if (!name) return;
 
-      items.push({ name, checked: false });
-      save();
-      render();
       input.value = '';
       input.focus();
+
+      const { error } = await supabase
+        .from('shopping_items')
+        .insert({ name, checked: false });
+
+      if (error) {
+        console.error('Failed to add item:', error);
+        return;
+      }
+      await loadItems();
     }
 
-    function toggle(idx) {
-      items[idx].checked = !items[idx].checked;
-      save();
-      render();
+    async function toggle(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      const { error } = await supabase
+        .from('shopping_items')
+        .update({ checked: !item.checked })
+        .eq('id', id);
+
+      if (error) {
+        console.error('Failed to toggle item:', error);
+        return;
+      }
+      await loadItems();
     }
 
-    function remove(idx) {
-      items.splice(idx, 1);
-      save();
-      render();
+    async function remove(id) {
+      const { error } = await supabase
+        .from('shopping_items')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error('Failed to remove item:', error);
+        return;
+      }
+      await loadItems();
     }
 
     document.getElementById('itemInput').addEventListener('keydown', e => {
       if (e.key === 'Enter') addItem();
     });
 
-    render();
+    loadItems();
   </script>
 </body>
 </html>
